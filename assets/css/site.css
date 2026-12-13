@@ -1,9 +1,9 @@
 /* AI 创新工作室 作品图录 */
 
-@font-face { font-family: "Serif SC"; src: url(../fonts/serif-900.woff) format("woff"); font-weight: 900; font-display: swap; }
-@font-face { font-family: "Serif SC"; src: url(../fonts/serif-700.woff) format("woff"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Sans SC"; src: url(../fonts/sans-400.woff) format("woff"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Sans SC"; src: url(../fonts/sans-500.woff) format("woff"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Serif SC"; src: url(../fonts/serif-900.woff2) format("woff2"), url(../fonts/serif-900.woff) format("woff"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Serif SC"; src: url(../fonts/serif-700.woff2) format("woff2"), url(../fonts/serif-700.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Sans SC"; src: url(../fonts/sans-400.woff2) format("woff2"), url(../fonts/sans-400.woff) format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Sans SC"; src: url(../fonts/sans-500.woff2) format("woff2"), url(../fonts/sans-500.woff) format("woff"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Num"; src: url(../fonts/num-400.woff) format("woff"); font-weight: 400 500; font-style: normal; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2013; }
 @font-face { font-family: "Num"; src: url(../fonts/num-400i.woff) format("woff"); font-weight: 400 500; font-style: italic; font-display: swap; unicode-range: U+0020-007E, U+00B7, U+00D7, U+2013; }
 
@@ -713,4 +713,13 @@ dialog::backdrop { background: rgba(15, 14, 12, .95); }
 
 @media (max-width: 379px) {
   .chapter-title { font-size: 28px; }
+}
+
+/* 模糊占位：HTML 里每张图带一张 20 像素宽的缩略图，大图到之前先铺着 */
+img[style*="--lq"], video[style*="--lq"] { background: var(--lq) center / cover no-repeat; }
+img.ok, video.ok { background: none; }
+
+/* 手机正文用系统黑体，省掉两份中文黑体字体文件 */
+@media (max-width: 767px) {
+  :root { --sans: "Num", system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", sans-serif; }
 }

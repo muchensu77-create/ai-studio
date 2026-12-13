@@ -11,6 +11,20 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  /* 模糊占位：图片和视频封面加载完就撤掉底图。宽屏把视频封面换回原图 */
+  $$('img[style*="--lq"]').forEach(function (i) {
+    if (i.complete && i.naturalWidth) i.classList.add('ok');
+    else i.addEventListener('load', function () { i.classList.add('ok'); });
+  });
+  var wide = window.matchMedia('(min-width: 768px)').matches;
+  $$('video[style*="--lq"]').forEach(function (v) {
+    if (wide && v.getAttribute('data-pf')) v.poster = v.getAttribute('data-pf');
+    if (!v.poster) return;
+    var im = new Image();
+    im.onload = function () { v.classList.add('ok'); };
+    im.src = v.poster;
+  });
+
   function play(v) {
     var p = v.play();
     if (p && p.catch) p.catch(function () {});
@@ -66,8 +80,24 @@
       v.parentNode.classList.remove('is-blocked');
     });
   }
+  /* 手机网慢时，滑出屏幕的视频如果还在下载就断开，带宽留给屏幕里的图和视频；滑回来再接上 */
+  var narrow = !window.matchMedia('(min-width: 768px)').matches;
+  function cut(v) {
+    var s = v.querySelector('source');
+    if (!narrow || !s || !s.getAttribute('src') || v.networkState !== 2) return;
+    v._src = s.getAttribute('src');
+    s.removeAttribute('src');
+    v.load();
+  }
+  function uncut(v) {
+    if (!v._src) return;
+    v.querySelector('source').setAttribute('src', v._src);
+    v._src = null;
+    v.load();
+  }
   function autoPlay(v) {
     v._in = true;
+    uncut(v);
     var p = v.play();
     if (p && p.catch) p.catch(function (err) {
       if (err && err.name === 'NotAllowedError') {
@@ -79,6 +109,7 @@
   function autoStop(v, back) {
     v._in = false;
     if (back) rest(v); else v.pause();
+    cut(v);
   }
   /* 在点按里对每个还没放行的视频调用一次 play，浏览器在调用时就给这个视频放行。
      屏幕外的随即暂停，不下载，之后滚动到它时就能自动播放 */
