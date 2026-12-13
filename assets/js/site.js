@@ -47,16 +47,84 @@
     rv.forEach(function (el) { rio.observe(el); });
   }
 
+  /* 自动播放的静音视频：首屏、演示录屏、触屏上的影片预览。
+     iPhone 低电量模式和微信里会拦下自动播放，被拦后在下一次点按屏幕时补播 */
+  var autos = [];
+  var blocked = false;
+  /* 手机上用 _m 小文件。不认识 <source media> 的旧内核会直接取第一个原视频，这里把原视频去掉 */
+  if (!window.matchMedia('(min-width: 768px)').matches) {
+    $$('video source[media]').forEach(function (s) {
+      var v = s.parentNode;
+      v.removeChild(s);
+      if (v.currentSrc && !/_m\.mp4$/.test(v.currentSrc)) v.load();
+    });
+  }
+  function register(v) {
+    autos.push(v);
+    v.addEventListener('playing', function () {
+      v._ok = true;
+      v.parentNode.classList.remove('is-blocked');
+    });
+  }
+  function autoPlay(v) {
+    v._in = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (err && err.name === 'NotAllowedError') {
+        blocked = true;
+        v.parentNode.classList.add('is-blocked');
+      }
+    });
+  }
+  function autoStop(v, back) {
+    v._in = false;
+    if (back) rest(v); else v.pause();
+  }
+  /* 在点按里对每个还没放行的视频调用一次 play，浏览器在调用时就给这个视频放行。
+     屏幕外的随即暂停，不下载，之后滚动到它时就能自动播放 */
+  function unlock() {
+    if (!blocked || (fd && fd.open)) return;
+    autos.forEach(function (v) {
+      if (v._ok) return;
+      var p = v.play();
+      if (!v._in) v.pause();
+      if (p && p.catch) p.catch(function (err) {
+        if (!err || err.name !== 'NotAllowedError') v._ok = true;
+      });
+    });
+  }
+  ['touchend', 'click'].forEach(function (n) {
+    document.addEventListener(n, unlock, { capture: true, passive: true });
+  });
+  function inView(v) {
+    var r = v.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+  /* 微信内置浏览器要等桥接就绪才放行播放 */
+  function wxPlay() {
+    if (fd && fd.open) return;
+    autos.forEach(function (v) { if (v._in || (v._in === undefined && inView(v))) autoPlay(v); });
+  }
+  function wxReady() {
+    if (window.WeixinJSBridge && window.WeixinJSBridge.invoke) window.WeixinJSBridge.invoke('getNetworkType', {}, wxPlay);
+  }
+
   /* 首屏视频 */
   var hero = $('.hero-video');
   if (hero) {
     if (reduce) {
       hero.removeAttribute('autoplay');
       hero.pause();
-    } else if (hasIO) {
-      new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { e.isIntersecting ? play(hero) : hero.pause(); });
-      }).observe(hero);
+    } else {
+      hero._in = true;
+      register(hero);
+      if (hasIO) {
+        new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { if (e.isIntersecting) autoPlay(hero); else autoStop(hero); });
+        }).observe(hero);
+      } else {
+        autoPlay(hero);
+      }
     }
   }
 
@@ -97,7 +165,7 @@
 
   /* 桌面侧栏是透明底：每一行按自己背后是不是黑底章节来变色 */
   var darks = $$('.chapter--dark');
-  var bits = rail ? $$('.rail-mark, .rail .link, .rail-foot', rail) : [];
+  var bits = rail ? $$('.rail-mark, .rail .link', rail) : [];
   var ticking = false;
   function paintRail() {
     ticking = false;
@@ -128,9 +196,9 @@
     demos.forEach(function (v) { v.controls = true; });
   } else if (hasIO) {
     var dio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { e.isIntersecting ? play(e.target) : e.target.pause(); });
+      entries.forEach(function (e) { if (e.isIntersecting) autoPlay(e.target); else autoStop(e.target); });
     }, { threshold: 0.35 });
-    demos.forEach(function (v) { dio.observe(v); });
+    demos.forEach(function (v) { register(v); dio.observe(v); });
   }
 
   /* 影片卡片 */
@@ -138,7 +206,7 @@
   var previews = [];
   var quietUntil = 0;
   var fio = (!reduce && !canHover && hasIO) ? new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { e.isIntersecting ? play(e.target) : rest(e.target); });
+    entries.forEach(function (e) { if (e.isIntersecting) autoPlay(e.target); else autoStop(e.target, true); });
   }, { threshold: 0.6 }) : null;
 
   films.forEach(function (card) {
@@ -155,6 +223,7 @@
         });
         btn.addEventListener('blur', function () { if (!btn.matches(':hover')) rest(v); });
       } else if (fio) {
+        register(v);
         fio.observe(v);
       }
     }
@@ -165,7 +234,7 @@
   var fv = fd && $('video', fd);
   function openFilm(d) {
     if (!fd) return;
-    previews.forEach(rest);
+    previews.forEach(function (v) { v._in = false; rest(v); });
     fv.poster = d.poster;
     fv.src = d.src;
     $('.fd-title', fd).textContent = d.title;
@@ -254,6 +323,10 @@
     lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('dlg-stage')) lb.close(); });
     lb.addEventListener('close', function () { $('.lb-img', lb).removeAttribute('src'); });
   }
+
+  /* 视频都登记好之后再接微信桥接 */
+  if (window.WeixinJSBridge) wxReady();
+  else document.addEventListener('WeixinJSBridgeReady', wxReady, false);
 
   /* 对比滑块 */
   $$('.compare').forEach(function (c) {

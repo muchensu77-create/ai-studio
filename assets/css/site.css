@@ -73,14 +73,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   width: 100%; max-width: 1440px; margin: 0 auto;
   padding: 36px var(--pad) 32px;
 }
-.hero-top { display: flex; justify-content: flex-end; }
-.hero-corner {
-  display: flex; align-items: baseline; gap: .8em;
-  padding: 5px 12px 4px;
-  border: 1px solid rgba(236, 230, 216, .45);
-  font-size: 12px; font-weight: 500; letter-spacing: .26em; line-height: 1.6;
-}
-.hero-corner b { font-family: var(--num); font-weight: 400; font-size: 15px; letter-spacing: .08em; }
 .hero-title {
   margin-top: auto;
   font-family: var(--serif); font-weight: 900;
@@ -146,14 +138,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   content: ""; position: absolute; left: -12px; top: 50%;
   width: 6px; height: 1px; background: var(--red);
 }
-.rail-foot { font-size: 11px; letter-spacing: .2em; color: var(--mute); transition: color .4s; }
-.rail-foot b { font-family: var(--num); font-weight: 400; font-size: 13px; letter-spacing: .06em; margin-left: .5em; }
 .rail-mark.dk { color: var(--bone); }
 .rail .link.dk { color: rgba(236, 230, 216, .5); }
 .rail .link.dk:hover, .rail .link.dk.is-current { color: var(--bone); }
 .rail .link.dk.is-current .n { color: #E8664A; }
 .rail .link.dk.is-current .t::before { background: #E8664A; }
-.rail-foot.dk { color: rgba(236, 230, 216, .5); }
 
 main { grid-column: 3 / -1; min-width: 0; }
 
@@ -396,7 +385,7 @@ figure .cap { display: block; }
 .home .chapter-foot { display: flex; justify-content: flex-end; margin-top: clamp(36px, 3.6vw, 56px); }
 .home .entry + .chapter-foot { margin-top: 0; }
 .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px calc(var(--gap) * 1.5); }
-.work .vid video { aspect-ratio: 16 / 10; object-fit: cover; }
+@media (min-width: 640px) { .work .vid video { aspect-ratio: 16 / 10; object-fit: cover; } }
 .work .entry-title { margin-top: 24px; font-size: clamp(24px, 2.2vw, 32px); }
 .work .lead { margin-top: 10px; }
 .work .feats { margin-top: 18px; }
@@ -549,7 +538,7 @@ dialog::backdrop { background: rgba(15, 14, 12, .95); }
     transition: background-color .4s, color .4s;
   }
   .rail::-webkit-scrollbar { display: none; }
-  .rail-mark, .rail-foot { display: none; }
+  .rail-mark { display: none; }
   .rail ol { flex-direction: row; gap: 22px; margin: 0; white-space: nowrap; }
   .rail .link { display: flex; gap: 6px; padding: 11px 0 10px; }
   .rail .link.is-current .t::before { display: none; }
@@ -686,6 +675,34 @@ dialog::backdrop { background: rgba(15, 14, 12, .95); }
   .sum .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .home .chapter-no { font-size: 48px; }
   .home .chapter-title { font-size: 32px; }
+}
+
+/* 竖屏：首屏视频按原比例横放在上面，标题和目录在下面，不再把横版视频裁成竖条 */
+@media (orientation: portrait) {
+  .hero { display: block; min-height: 0; }
+  .hero-video { position: relative; inset: auto; display: block; height: auto; aspect-ratio: 16 / 9; }
+  .hero-shade { inset: 0 0 auto; height: calc(100vw * 9 / 16 + 1px); background: linear-gradient(180deg, rgba(15, 14, 12, 0) 45%, var(--night) 100%); }
+  .hero-inner { padding-top: 28px; }
+  .hero-title { margin-top: 0; }
+}
+/* 竖屏的手机和平板：首屏下面紧接着就是吸顶章节栏，首屏不再放第二套目录 */
+@media (orientation: portrait) and (max-width: 1023px) {
+  .hero-index { display: none; }
+  .hero-inner { padding-bottom: 40px; }
+}
+
+/* 触屏：内容直接显示，不做进屏淡入 */
+@media (hover: none) {
+  .js .rv { opacity: 1; transform: none; transition: none; }
+}
+
+/* 自动播放被拦下时，演示视频中间显示播放键，点一下就播 */
+.is-blocked { position: relative; }
+.vid.is-blocked::after, .phone.is-blocked::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: rgba(15, 14, 12, .62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 1.5v11l9-5.5z' fill='%23ECE6D8'/%3E%3C/svg%3E") no-repeat 56% 50% / 20px;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
